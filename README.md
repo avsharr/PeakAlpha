@@ -27,7 +27,7 @@ Formats: `.set`, `.vhdr`, `.edf`, `.bdf`, `.fif`.
 ## How to use
 
 1. **Open file** or **Open folder**. Participant and session are read from the file name (`SUB03_rest` → participant `SUB03`, session `rest`) and can be edited.
-2. Choose the **condition**: `closed` (default), `open`, or `all`. If the file has those markers, the cut starts at the marker. Nothing is trimmed from the start or end of the segment.
+2. Choose the **condition**: `closed` (default), `open`, or `all`. 
 3. The channel list shows every EEG channel. **Occipital** channels are green (`O1`, `Oz`, `O2`, and PO/I sites when present). They are selected by default because resting alpha is generated in posterior cortex. Change the selection for your montage (for example add `C3`/`C4` if you need sensorimotor mu).
 4. Set **Affected hemisphere** when you know the lesion side. The labels then mark left/right occipital IAF as affected vs unaffected.
 5. **Find IAF** draws the spectrum of the selected channels (their mean). Thin blue / orange lines are left and right occipital spectra. Grey dots are other peaks in the current search band.
