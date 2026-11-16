@@ -1,7 +1,29 @@
+# Python
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
-results/
+
+# Editors and macOS
 .idea/
+.vscode/
+.DS_Store
+
+# EEG recordings are large and stay on your computer
+Dataset_Rest/
+*.fdt
+*.edf
+*.bdf
+*.fif
+*.fif.gz
+
+# Exported results
+results/
+*_iaf.png
+*_iaf.json
+*_group.png
+*_group.json
+*_participants.csv
+iaf_sessions.csv

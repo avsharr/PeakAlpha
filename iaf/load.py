@@ -37,6 +37,27 @@ def file_info(path: str) -> dict:
     }
 
 
+def recording_names(path: str, folder: str | None = None) -> dict:
+    """Names taken from the file, or from the folder when the file has no id.
+
+    ``SUB03_rest.set`` → participant ``SUB03``, session ``rest``.
+    A folder ``SUB08`` with a file ``rest.set`` → participant ``SUB08``, session ``rest``.
+    """
+    info = file_info(path)
+    folder_name = Path(folder).name if folder else ""
+    participant = info["participant"]
+    session = info["session"]
+    if folder_name and "_" not in info["label"]:
+        participant = folder_name
+        session = info["label"]
+    display = f"{folder_name} / {info['label']}" if folder_name else info["label"]
+    info["participant"] = participant
+    info["session"] = session
+    info["folder"] = folder_name
+    info["display"] = display
+    return info
+
+
 def is_occipital(name: str) -> bool:
     """True if the channel is an occipital 10-20 / 10-10 electrode."""
     return name.split("-")[0] in OCCIPITAL
@@ -93,6 +114,32 @@ def cut_condition(raw: mne.io.BaseRaw, condition: str) -> mne.io.BaseRaw:
     if t1 - t0 <= WIN_SEC:
         return raw.copy()
     return raw.copy().crop(t0, t1)
+
+
+def list_eeg(folder: str) -> list[str]:
+    """EEG files in ``folder`` and in participant folders directly inside it."""
+    root = Path(folder)
+    exts = {".set", ".vhdr", ".edf", ".bdf", ".fif"}
+    places = [root, *[p for p in sorted(root.iterdir()) if p.is_dir()]] if root.is_dir() else []
+    found = []
+    for place in places:
+        for path in sorted(place.glob("*")):
+            if path.is_file() and path.suffix.lower() in exts and not path.name.endswith(".fdt"):
+                found.append(str(path))
+    return found
+
+
+def mean_psd(freqs: np.ndarray, series: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray | None:
+    """Mean of spectra, resampled onto ``freqs`` when the grids differ."""
+    if not series:
+        return None
+    aligned = []
+    for other, curve in series:
+        if len(other) == len(freqs) and np.allclose(other, freqs):
+            aligned.append(np.asarray(curve, dtype=float))
+        else:
+            aligned.append(np.interp(freqs, other, curve))
+    return np.mean(aligned, axis=0)
 
 
 def n_windows(raw: mne.io.BaseRaw) -> int:

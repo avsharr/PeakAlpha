@@ -1,8 +1,10 @@
 # IAF
 
-Interactive tool for **individual alpha frequency (IAF)** in resting EEG. It is built for a VR-BCI stroke rehabilitation internship: estimate each participant’s alpha peak, check whether that peak is reliable, compare hemispheres, and track IAF across sessions.
+A small window for the **individual alpha frequency** in resting EEG. Open a recording, see the alpha peak, check the two hemispheres, and keep the value for later sessions.
 
-The sample files in `Dataset_Rest/` are only for trying the pipeline. Channel names, sessions, and which hemisphere is affected come from the study you load.
+It is meant for stroke rehabilitation work, where the peak is often slower than 10 Hz and the two sides can differ. The sample files in `Dataset_Rest/` are only for trying the tool.
+
+![The IAF window on SUB03, eyes closed. The peak is 10.09 Hz.](docs/app.png)
 
 ## Install
 
@@ -24,68 +26,67 @@ python main.py path/to/folder
 
 Formats: `.set`, `.vhdr`, `.edf`, `.bdf`, `.fif`.
 
-## How to use
+Press **?** in the top bar for the same guide in English or Portuguese.
 
-1. **Open file** or **Open folder**. Participant and session are read from the file name (`SUB03_rest` → participant `SUB03`, session `rest`) and can be edited.
-2. Choose the **condition**: `closed` (default), `open`, or `all`. If the file has those markers, the cut starts at the marker. Nothing is trimmed from the start or end of the segment.
-3. The channel list shows every EEG channel. **Occipital** channels are green (`O1`, `Oz`, `O2`, and PO/I sites when present). They are selected by default because resting alpha is generated in posterior cortex. Change the selection for your montage (for example add `C3`/`C4` if you need sensorimotor mu).
-4. Set **Affected hemisphere** when you know the lesion side. The labels then mark left/right occipital IAF as affected vs unaffected.
-5. **Find IAF** draws the spectrum of the selected channels (their mean). Thin blue / orange lines are left and right occipital spectra. Grey dots are other peaks in the current search band.
-6. Give feedback on the plot:
-   - **&lt; Left** — the real peak is lower. The search band is cut at the current IAF and the peak is **computed again**.
-   - **Right &gt;** — the real peak is higher; search continues only above the current IAF.
-   - **Reject peak** — this peak is wrong; it is excluded and the next best peak is computed.
-   - **Reset search** — back to 7–14 Hz.
-   - Click the curve to place IAF by hand (snapped to a local maximum).
-7. **Confirm** stores the IAF in the session table. **Export** writes the figure (PNG), the current result (JSON), and a CSV of confirmed rows (IAF, quality metrics, both hemispheres).
+## One recording
 
-Quality control on the left:
+1. **Open file** or **Open folder**. `SUB03_rest` becomes participant `SUB03` and session `rest`. If the file name has no id, the folder name is used as the participant.
+2. Leave **Condition** on `closed`. `open` and `all` are there when you want them. A marker cuts the file at the marker, with nothing extra removed from the ends.
+3. Green channels in the list are occipital. They start selected. Change the selection and the number updates.
+4. Read the large number. **Lower** and **Higher** move the peak. **Reject** skips it. A click on the curve places it by hand.
+5. **Accept** adds a row. **Export** writes the figure, a JSON file, and a CSV. The CSV names the channels used for the value, and the left and right channels separately.
 
-- number of Welch windows (more windows → more stable spectrum)
-- peak / background power (below ~1.5 the peak is weak)
-- split-half Δ: IAF from the first vs second half of the recording (small Δ → the peak is stable in time)
+**Side** marks the affected hemisphere. That row then shows the word *affected*.
 
-## Why these methods and numbers
+Under the number, **Clear** means the peak stands at least 1.5× above the nearby background and the two halves of the recording agree within 1 Hz. **Weak**, **Unstable**, and **Mismatch** name the check that failed.
 
-Resting **alpha** is the dominant rhythm of the closed-eye EEG (Berger). Its peak frequency is not the same in every person. In stroke it is often slower than the textbook 10 Hz, and the two hemispheres can differ. A fixed 8–12 Hz band therefore misses the biomarker. IAF is the frequency that should later define an individual alpha (or mu) band for ERD.
+## How to read the graph
 
-**Eyes closed.** Alpha power is highest with eyes closed, so the peak is easiest to see. Eyes-open is still available for comparison.
+![Occipital spectrum for SUB03. The red line is the alpha peak at 10.09 Hz.](docs/spectrum.png)
 
-**Occipital channels.** Generators of posterior alpha sit in occipital–parietal cortex. `O1` / `Oz` / `O2` (and PO sites) are the usual sensors for IAF. Sensorimotor mu around `C3`/`C4` is a different rhythm; you can select those channels if the question is mu IAF rather than posterior IAF.
+| Colour | What it is |
+|---|---|
+| Dark line | Mean of the channels you selected |
+| Blue | Left occipital spectrum |
+| Orange | Right occipital spectrum |
+| Red line | Current IAF. It turns green after Accept |
+| Grey dots | Other peaks in the 7–14 Hz search |
 
-**Welch PSD, 4 s Hamming window, 50% overlap.**
+On this recording the three curves meet at the same peak. The left side is a little higher in power, and its own IAF is 10.10 Hz against 10.07 Hz on the right.
 
-- One long FFT on a two-minute recording is noisy and assumes stationarity. Welch splits the data into short windows and averages the spectra (Welch, 1967). That is the standard approach for resting EEG.
-- Window length sets frequency resolution: Δf = 1 / T. **4 seconds → 0.25 Hz**. IAF differences of a few tenths of a Hz are already used as individual markers (Grandy et al., 2013; Corcoran et al., 2018). A much shorter window (1 s) only resolves 1 Hz and blurs the peak. A much longer window (10 s) gives 0.1 Hz bins but fewer averages and more sensitivity to slow artefacts.
-- **50% overlap** is the usual Welch setting: more windows from the same recording without treating them as fully independent.
-- A **Hamming** window reduces spectral leakage from the abrupt edges of each 4 s snippet.
+## A whole folder
 
-The spectrum is shown from **2 to 30 Hz** so the alpha peak is seen on top of the 1/f background, with theta and low beta as context.
+The file list starts with **Process the whole folder**. That runs every recording in the folder and draws each person in grey, the mean spectrum in dark, and the group peak in red.
 
-**Search band 7–14 Hz.** Classic alpha is 8–12 Hz. After stroke, in ageing, and in some individuals the peak sits below 8 Hz (Haegens et al., 2014; Klimesch). Starting at 7 Hz avoids cutting those peaks. Stopping at 14 Hz keeps the search out of beta.
+The table then starts with a row called **All**, followed by one row per participant. Double-click a person to open only that file.
 
-**Peak vs centre of gravity (CoG).**
+**Export** after a folder run writes three files named from the folder:
 
-- **Peak** (peak alpha frequency, PAF) is the frequency of the local maximum. It is easy to read on the plot.
-- **CoG** is the power-weighted mean around that peak. It is more stable when the peak is broad, flattened, or split — common in clinical EEG (Klimesch; Corcoran et al., 2018). The CoG is **not** taken over the whole 7–14 Hz band, which would be pulled by theta or beta. It uses **±2 Hz around the detected peak**, after subtracting a straight baseline so a sloping 1/f background does not shift the estimate.
+- `Folder_group.png` — the mean figure
+- `Folder_participants.csv` — every person, the mean, and the channels
+- `Folder_group.json` — the same table
 
-**1 Hz Savitzky–Golay smoothing** before peak picking removes bin-to-bin jitter without moving a real alpha peak by a meaningful amount.
+![IAF for each sample recording. The axis starts at 7 Hz so the spread is easy to see. The red line is the average of these five peaks, 10.03 Hz.](docs/participants.png)
 
-**Human feedback (Left / Right / Reject).** Automatic peak picking fails when there are two bumps, a weak bump, or a flat plateau. That is expected in stroke. Left and Right do not “jump to the next label”; they **change the search interval and re-run detection**. Reject excludes a narrow band (±0.75 Hz) around the wrong peak. A 0.5 Hz gap (guard) stops the old peak from being chosen again immediately.
+These five eyes-closed peaks sit between 9.57 and 10.85 Hz. That spread is why a fixed 8–12 Hz band is a poor stand-in for one person’s alpha.
 
-**Quality checks.** Peak / background ≥ 1.5 is a simple flag that the bump stands out; it is a heuristic, not a diagnostic cutoff. Split-half agreement asks whether the first and second half of the resting block give a similar IAF. Both are meant for visual quality control before the value is used as a rehabilitation biomarker.
+## What is calculated
 
-**Hemispheres.** Odd 10–20 numbers are left (`O1`), even are right (`O2`). Comparing affected vs unaffected occipital IAF is part of the stroke use case (asymmetry, and a check that a peak is not an artefact on one side).
+The spectrum is a Welch PSD: 4 s Hamming windows, 50% overlap, averaged, shown from 2 to 30 Hz. Four seconds gives 0.25 Hz bins, which is enough to see a shift of a few tenths of a hertz.
 
-**Sessions.** Confirm stores one row per recording. The CSV is the table for change across rehabilitation sessions.
+The search itself stays inside **7–14 Hz**. Classic alpha is 8–12 Hz. After stroke the peak often sits lower, and 14 Hz keeps the search out of beta. A 1 Hz smooth removes bin-to-bin noise before the peak is chosen.
 
-## Layout
+**Peak**, the default, is the strongest peak in that band. **CoG** is the balance point of the power within ±2 Hz of that peak, after a straight baseline is removed. Use CoG when the bump is wide or flat.
+
+**Lower** and **Higher** jump to the nearest peak on that side. If there is only one bump, the line steps by 0.5 Hz and can step back. **Reject** skips about ±1 Hz around the current peak and takes the next one.
+
+## Project files
 
 | File | Role |
 |---|---|
-| `iaf/load.py` | Read EEG, cut a condition, Welch PSD, occipital / hemisphere names |
-| `iaf/detect.py` | Peak / CoG, Left–Right search, quality ratio |
-| `iaf/plot.py` | Spectrum |
+| `iaf/load.py` | Read EEG, cut a condition, Welch spectrum |
+| `iaf/detect.py` | Peak, CoG, and the quality checks |
+| `iaf/plot.py` | Spectrum and the group figure |
 | `iaf/app.py` | Window |
 | `main.py` | Starts the window |
 

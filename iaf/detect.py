@@ -15,10 +15,10 @@ ALPHA_BAND = (7.0, 14.0)
 # Centre of gravity is taken in a window of +/- 2 Hz around the peak.
 COG_HALFWIDTH = 2.0
 SMOOTH_HZ = 1.0
-# After Left / Right, stop this far from the rejected peak so it is not picked again.
+# After Lower / Higher, stop this far from the current peak so it is not picked again.
 GUARD_HZ = 0.5
-# After Reject, skip this band around the old peak.
-EXCLUDE_HZ = 0.75
+# After Reject, skip this band around the old peak (wide enough to cover its shoulders).
+EXCLUDE_HZ = 1.0
 
 
 @dataclass
@@ -54,17 +54,23 @@ class Search:
         self.low, self.high = ALPHA_BAND
         self.excluded = []
 
-    def go_left(self, iaf: float) -> None:
-        """Keep only frequencies below the current IAF."""
-        self.high = min(self.high, iaf - GUARD_HZ)
+    def go_left(self, peak_hz: float) -> None:
+        """Keep only frequencies below the current peak."""
+        self.high = min(self.high, peak_hz - GUARD_HZ)
 
-    def go_right(self, iaf: float) -> None:
-        """Keep only frequencies above the current IAF."""
-        self.low = max(self.low, iaf + GUARD_HZ)
+    def go_right(self, peak_hz: float) -> None:
+        """Keep only frequencies above the current peak."""
+        self.low = max(self.low, peak_hz + GUARD_HZ)
 
-    def reject(self, iaf: float) -> None:
-        """Do not pick this peak again."""
-        self.excluded.append((iaf - EXCLUDE_HZ, iaf + EXCLUDE_HZ))
+    def reject(self, peak_hz: float, half_width: float = EXCLUDE_HZ) -> None:
+        """Do not pick this peak, or its shoulders, again."""
+        self.excluded.append((peak_hz - half_width, peak_hz + half_width))
+
+    def can_move(self, peak_hz: float, direction: str) -> bool:
+        """False when that side of the band is already closed."""
+        if direction == "left":
+            return min(self.high, peak_hz - GUARD_HZ) > self.low + 0.05
+        return max(self.low, peak_hz + GUARD_HZ) < self.high - 0.05
 
 
 def smooth_psd(freqs: np.ndarray, psd: np.ndarray) -> np.ndarray:
@@ -129,7 +135,11 @@ def find_candidates(
     search: tuple[float, float] = ALPHA_BAND,
     excluded: list[tuple[float, float]] | None = None,
 ) -> list[float]:
-    """Alpha-band peak frequencies inside ``search``, strongest first."""
+    """Alpha-band peak frequencies inside ``search``, highest power first.
+
+    Rank is by smoothed power, not by how sharp the bump is. A small spike
+    must not beat the alpha peak the user sees.
+    """
     excluded = excluded or []
     smooth = smooth_psd(freqs, psd)
     log_psd = np.log10(smooth)
@@ -137,40 +147,117 @@ def find_candidates(
     lo, hi = search
     peaks = []
     for i, prom in zip(idx, props["prominences"]):
-        f = _peak_hz(freqs, log_psd, int(i))
+        i = int(i)
+        f = _peak_hz(freqs, log_psd, i)
         if not (lo <= f <= hi):
             continue
         if any(a <= f <= b for a, b in excluded):
             continue
-        peaks.append((prom, f))
-    peaks.sort(reverse=True)
-    return [f for _, f in peaks]
+        peaks.append((float(smooth[i]), float(prom), f))
+    peaks.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [f for _, _, f in peaks]
+
+
+def _maximum_in_search(
+    freqs: np.ndarray,
+    psd: np.ndarray,
+    search: tuple[float, float],
+    excluded: list[tuple[float, float]],
+) -> float | None:
+    """Highest bin still inside the search window.
+
+    Used when Lower / Higher has cut away the only local maximum. The power
+    on that side is then a point on the slope, not a new local peak.
+    """
+    lo, hi = search
+    if hi <= lo:
+        return None
+    smooth = smooth_psd(freqs, psd)
+    mask = (freqs >= lo) & (freqs <= hi)
+    for a, b in excluded:
+        mask &= ~((freqs >= a) & (freqs <= b))
+    if not np.any(mask):
+        return None
+    chosen = np.flatnonzero(mask)
+    return float(freqs[int(chosen[np.argmax(smooth[chosen])])])
+
+
+def peak_ratio(freqs: np.ndarray, psd: np.ndarray, peak: float) -> float:
+    """Peak power divided by the nearby background."""
+    power = float(np.interp(peak, freqs, smooth_psd(freqs, psd)))
+    return power / _background(freqs, psd, peak)
 
 
 def detect_iaf(
     freqs: np.ndarray,
     psd: np.ndarray,
-    method: str = "cog",
+    method: str = "peak",
     search: tuple[float, float] = ALPHA_BAND,
     excluded: list[tuple[float, float]] | None = None,
+    fallback: str = "none",
 ) -> IAF:
     """Find IAF on one spectrum.
 
-    ``method="peak"`` is the frequency of the strongest peak.
+    ``method="peak"`` is the frequency of the strongest peak (the default).
     ``method="cog"`` is the centre of gravity around that peak.
-    ``search`` and ``excluded`` come from user feedback (Left / Right / Reject).
+    ``search`` and ``excluded`` come from Lower / Higher / Reject.
+    ``fallback="max"`` is for Lower / Higher when the only local peak was cut
+    away: use the highest remaining bin instead of returning nothing.
     """
     excluded = excluded or []
     candidates = find_candidates(freqs, psd, search, excluded)
     if not candidates:
-        return IAF(None, None, [], None, search)
+        if fallback != "max":
+            return IAF(None, None, [], None, search)
+        edge = _maximum_in_search(freqs, psd, search, excluded)
+        if edge is None:
+            return IAF(None, None, [], None, search)
+        candidates = [edge]
     peak = candidates[0]
     value = peak if method == "peak" else _center_of_gravity(freqs, psd, peak, search)
-    ratio = float(np.interp(peak, freqs, smooth_psd(freqs, psd)) / _background(freqs, psd, peak))
-    return IAF(value, peak, candidates, ratio, search)
+    # CoG is clipped to the search window, but still keep it on the requested side.
+    if method != "peak":
+        value = float(np.clip(value, search[0], search[1]))
+    return IAF(value, peak, candidates, peak_ratio(freqs, psd, peak), search)
 
 
-def iaf_at(freqs: np.ndarray, psd: np.ndarray, peak: float, method: str = "cog") -> float:
+def move_peak(
+    freqs: np.ndarray,
+    psd: np.ndarray,
+    current: float,
+    direction: str,
+    search: tuple[float, float] = ALPHA_BAND,
+    excluded: list[tuple[float, float]] | None = None,
+    step: float = 0.5,
+) -> tuple[float | None, str]:
+    """Next frequency toward ``direction``.
+
+    Returns ``(hz, "peak")`` when another local peak is on that side,
+    ``(hz, "step")`` when the marker only needs to walk  ``step`` Hz,
+    or ``(None, "edge")`` at the end of the search band.
+    The nearest peak on that side wins, so a step can be undone.
+    """
+    excluded = excluded or []
+    lo, hi = search
+    candidates = find_candidates(freqs, psd, search, excluded)
+    if direction == "left":
+        options = [freq for freq in candidates if freq < current - 0.3]
+        nxt = max(options) if options else current - step
+        kind = "peak" if options else "step"
+    else:
+        options = [freq for freq in candidates if freq > current + 0.3]
+        nxt = min(options) if options else current + step
+        kind = "peak" if options else "step"
+    nxt = float(np.clip(nxt, lo, hi))
+    for start, end in excluded:
+        if start <= nxt <= end:
+            nxt = start - 0.25 if direction == "left" else end + 0.25
+    if nxt < lo or nxt > hi or abs(nxt - current) < 0.15:
+        return None, "edge"
+    return nxt, kind
+
+
+def iaf_at(freqs: np.ndarray, psd: np.ndarray, peak: float, method: str = "peak") -> float:
     """IAF for a peak the user already chose (a click on the plot)."""
     if method == "peak":
         return peak
@@ -189,11 +276,17 @@ def snap_to_peak(freqs: np.ndarray, psd: np.ndarray, freq: float, window: float 
 
 
 def split_half_diff(
-    freqs_a, psd_a, freqs_b, psd_b, method: str, search: tuple[float, float]
+    freqs_a,
+    psd_a,
+    freqs_b,
+    psd_b,
+    method: str,
+    search: tuple[float, float],
+    excluded: list[tuple[float, float]] | None = None,
 ) -> float | None:
     """Absolute IAF difference between two halves of the same recording (Hz)."""
-    a = detect_iaf(freqs_a, psd_a, method, search)
-    b = detect_iaf(freqs_b, psd_b, method, search)
+    a = detect_iaf(freqs_a, psd_a, method, search, excluded)
+    b = detect_iaf(freqs_b, psd_b, method, search, excluded)
     if a.value is None or b.value is None:
         return None
     return abs(a.value - b.value)
