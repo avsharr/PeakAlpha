@@ -152,8 +152,8 @@ def n_windows(raw: mne.io.BaseRaw) -> int:
     return 1 + (n - n_fft) // step
 
 
-def spectrum(raw: mne.io.BaseRaw, channels: list[str]) -> tuple[np.ndarray, np.ndarray]:
-    """Mean Welch PSD of ``channels`` in uV^2/Hz."""
+def _welch(raw: mne.io.BaseRaw, channels: list[str]) -> tuple[np.ndarray, np.ndarray, list[str]]:
+    """Welch PSD of each channel, in uV^2/Hz, plus the frequency grid."""
     picked = raw.copy().pick(channels)
     sfreq = picked.info["sfreq"]
     n_fft = int(round(WIN_SEC * sfreq))
@@ -167,4 +167,16 @@ def spectrum(raw: mne.io.BaseRaw, channels: list[str]) -> tuple[np.ndarray, np.n
         verbose="ERROR",
     )
     psd, freqs = spec.get_data(return_freqs=True)
-    return freqs, psd.mean(axis=0) * 1e12
+    return freqs, psd * 1e12, list(picked.ch_names)
+
+
+def spectrum(raw: mne.io.BaseRaw, channels: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """Mean Welch PSD of ``channels`` in uV^2/Hz."""
+    freqs, psd, _names = _welch(raw, channels)
+    return freqs, psd.mean(axis=0)
+
+
+def channel_spectra(raw: mne.io.BaseRaw, channels: list[str]) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    """Welch PSD of each selected channel, in uV^2/Hz."""
+    freqs, psd, names = _welch(raw, channels)
+    return freqs, {name: psd[i] for i, name in enumerate(names)}

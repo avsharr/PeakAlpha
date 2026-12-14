@@ -15,6 +15,16 @@ ACCEPTED = "#15803d"
 CANDIDATE = "#64748b"
 REJECTED = "#9f1239"
 EXCLUDED_BAND = "#fecdd3"
+SERIES = (
+    "#2563eb", "#ea580c", "#059669", "#7c3aed", "#db2777",
+    "#0891b2", "#ca8a04", "#4f46e5", "#be123c", "#0f766e",
+    "#65a30d", "#9333ea", "#c2410c", "#0369a1", "#a16207",
+)
+
+
+def series_color(index: int) -> str:
+    """A distinct colour for one channel or one participant."""
+    return SERIES[index % len(SERIES)]
 
 
 def _db(x: np.ndarray) -> np.ndarray:
@@ -97,38 +107,44 @@ def draw(
     _finish(ax, freqs)
 
 
-def draw_group(
+def draw_named(
     ax: Axes,
     freqs: np.ndarray,
-    curves: list[np.ndarray],
-    mean: np.ndarray,
+    named: list[tuple[str, np.ndarray, str]],
+    mean: np.ndarray | None,
     result: IAF | None,
-) -> None:
-    """Draw every participant, their mean spectrum, and the group IAF."""
+) -> list:
+    """Draw named curves in their own colours, plus an optional mean and the IAF."""
     ax.clear()
-    for curve in curves:
-        ax.plot(freqs, _db(smooth_psd(freqs, curve)), color="#cbd5e1", lw=1.0, zorder=1)
-    y = _db(smooth_psd(freqs, mean))
-    ax.plot(freqs, y, color=SELECTED, lw=2.4, zorder=3)
-    handles = [
-        Line2D([0], [0], color="#cbd5e1", lw=1.6, label="Each"),
-        Line2D([0], [0], color=SELECTED, lw=2.4, label="Mean"),
-    ]
-    if result is not None and result.value is not None:
+    lines = []
+    handles = []
+    for label, curve, color in named:
+        line, = ax.plot(freqs, _db(smooth_psd(freqs, curve)), color=color, lw=1.5, zorder=2)
+        line.set_label(label)
+        lines.append(line)
+        handles.append(Line2D([0], [0], color=color, lw=1.6, label=label))
+    y = None
+    if mean is not None:
+        y = _db(smooth_psd(freqs, mean))
+        ax.plot(freqs, y, color=SELECTED, lw=2.4, zorder=3)
+        handles.append(Line2D([0], [0], color=SELECTED, lw=2.4, label="Mean"))
+    if result is not None and result.value is not None and y is not None:
         ax.axvline(result.value, color=IAF_COLOR, lw=1.8, zorder=4)
         ax.text(result.value, y.max(), f"  {result.value:.2f}", color=IAF_COLOR, va="top", fontsize=11)
         handles.append(Line2D([0], [0], color=IAF_COLOR, lw=1.8, label="IAF"))
-    ax.legend(
-        handles=handles,
-        loc="upper right",
-        frameon=True,
-        fancybox=False,
-        edgecolor="#e2e8f0",
-        fontsize=8,
-        borderpad=0.6,
-        labelspacing=0.35,
-    )
+    if handles:
+        ax.legend(
+            handles=handles,
+            loc="upper right",
+            frameon=True,
+            fancybox=False,
+            edgecolor="#e2e8f0",
+            fontsize=8,
+            borderpad=0.6,
+            labelspacing=0.35,
+        )
     _finish(ax, freqs)
+    return lines
 
 
 def _finish(ax: Axes, freqs: np.ndarray) -> None:

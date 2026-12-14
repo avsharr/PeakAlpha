@@ -28,7 +28,7 @@ class IAF:
     value: frequency we report (Hz), or None if nothing was found.
     peak: spectral peak that the estimate is based on (Hz).
     candidates: other peaks in the current search range, strongest first.
-    peak_ratio: peak power / background power. Below ~1.5 the peak is weak.
+    peak_ratio: peak power / background power.
     search: (low, high) Hz actually searched after user feedback.
     """
 

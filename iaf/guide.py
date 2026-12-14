@@ -12,25 +12,37 @@ GUIDE = {
             ),
             (
                 "p",
-                "Green channels are occipital and start selected. "
-                "Change the selection and the IAF updates on its own.",
+                "Green names are occipital. By default O1, Oz and O2 are included. "
+                "Plus adds a channel to the graph, the table, and the calculation. Minus takes it out. "
+                "Click Channels to return to the occipital set. "
+                "Together uses their mean and writes one table row for all of them. "
+                "Each channel draws every included channel in its own colour and writes one table row per channel, with that channel's own IAF.",
             ),
             (
                 "p",
                 "The large number is the alpha peak from 7 to 14 Hz. "
-                "Lower and Higher move it. Reject skips it. Click the curve to place it.",
+                "The number beside the red line is that same large number. "
+                "Lower and Higher move it. Reject skips it. Find IAF searches again. Accept adds the row. "
+                "The same actions are on a click of the large number. Click the curve to place it. "
+                "In Group statistics, Find IAF uses the mean of the people still included.",
             ),
             (
                 "p",
-                "Accept adds the row. Export saves the figure, a JSON file, and a CSV with the channels. "
-                "In the file list, Process the whole folder runs every recording and shows each person plus the mean. Export then saves that table.",
+                "Accept adds the row. Save can write a NumPy array, a MATLAB file, a CSV, and an image, one or several at once. "
+                "In the file list, Group statistics runs every recording. Each person has a colour. "
+                "Hover a line to read the participant. "
+                "The Lines list beside the plot shows that colour. Click a line for Remove, Restore, or Open only this channel. "
+                "Click a participant for Remove or Restore. "
+                "Remove asks before that person leaves the graph and the saved table. Restore puts them back. "
+                "The field then reads Group statistics and lists the people who remain.",
             ),
             ("h", "FAQ"),
             ("q", "How is the curve calculated?"),
             (
                 "a",
                 "Welch spectrum: 4 s Hamming windows, 50% overlap, then averaged, from 2 to 30 Hz. "
-                "The dark line is the mean of the selected channels.",
+                "Together draws the mean of the selected channels and keeps one row of statistics. "
+                "Each channel draws them separately and keeps one row of statistics per channel.",
             ),
             ("q", "What is Peak?"),
             (
@@ -46,16 +58,10 @@ GUIDE = {
             ("q", "What do the colours mean?"),
             (
                 "a",
-                "Blue is the left occipital spectrum, orange is the right. "
-                "The dark line is your selection. The red line is the current IAF and turns green after Accept. "
-                "Grey dots are other peaks.",
-            ),
-            ("q", "What do Clear, Weak, and Unstable mean?"),
-            (
-                "a",
-                "Clear: the peak is at least 1.5× the nearby background, and the two halves of the recording "
-                "agree within 1 Hz. Weak: the peak is small. Unstable: the halves differ by more than 1 Hz. "
-                "Mismatch: the value is far from both occipital sides.",
+                "On one recording, blue is the left occipital spectrum and orange is the right. "
+                "With Each channel, every channel has its own colour. "
+                "The dark line is the mean. The red line marks the large number and turns green after Accept. "
+                "In Group statistics each participant has a different colour. Grey dots are other peaks.",
             ),
             ("q", "What do Lower and Higher do?"),
             (
@@ -94,25 +100,35 @@ GUIDE = {
             ),
             (
                 "p",
-                "Os canais a verde são occipitais e começam selecionados. "
-                "Se mudar a seleção, o IAF atualiza-se sozinho.",
+                "Os nomes a verde são occipitais. Por defeito entram O1, Oz e O2. "
+                "O mais acrescenta um canal ao gráfico, à tabela e ao cálculo. O menos retira-o. "
+                "Clique em Channels para voltar ao conjunto occipital. "
+                "Together usa a média e grava uma linha na tabela para todos. "
+                "Each channel desenha cada canal incluído com a sua cor e grava uma linha por canal, com o IAF desse canal.",
             ),
             (
                 "p",
                 "O número grande é o pico alfa entre 7 e 14 Hz. "
-                "Lower e Higher deslocam-no. Reject ignora-o. Clique na curva para o marcar.",
+                "O número ao lado da linha vermelha é esse mesmo número grande. "
+                "Lower e Higher deslocam-no. Reject ignora-o. Find IAF procura de novo. Accept acrescenta a linha. "
+                "As mesmas ações estão num clique no número grande. Clique na curva para o marcar. "
+                "Em Group statistics, Find IAF usa a média de quem ainda está incluído.",
             ),
             (
                 "p",
-                "Accept acrescenta a linha. Export grava a figura, um JSON e um CSV com os canais. "
-                "Na lista de ficheiros, Process the whole folder analisa todas as gravações e mostra cada pessoa e a média. Export grava essa tabela.",
+                "Accept acrescenta a linha. Save pode gravar um array NumPy, um ficheiro MATLAB, um CSV e uma imagem, um ou vários de cada vez. "
+                "Na lista de ficheiros, Group statistics analisa todas as gravações. Cada pessoa tem uma cor. "
+                "Passe o rato sobre uma linha para ver o participante. "
+                "A lista Lines ao lado do gráfico mostra essa cor. Clique num participante para Remove ou Restore. "
+                "Remove pergunta antes de a pessoa sair do gráfico e da tabela gravada. Restore volta a incluí-la. "
+                "O campo passa a dizer Group statistics e lista quem permanece.",
             ),
             ("h", "Perguntas frequentes"),
             ("q", "Como é calculada a curva?"),
             (
                 "a",
                 "Espectro de Welch: janelas de 4 s (Hamming), sobreposição de 50%, depois a média, de 2 a 30 Hz. "
-                "A linha escura é a média dos canais selecionados.",
+                "Together desenha a média dos canais selecionados. Each channel desenha-os em separado.",
             ),
             ("q", "O que é Peak?"),
             (
@@ -128,16 +144,10 @@ GUIDE = {
             ("q", "O que significam as cores?"),
             (
                 "a",
-                "Azul é o occipital esquerdo, laranja o direito. "
-                "A linha escura é a sua seleção. A linha vermelha é o IAF atual e fica verde depois de Accept. "
-                "Os pontos cinzentos são outros picos.",
-            ),
-            ("q", "O que significam Clear, Weak e Unstable?"),
-            (
-                "a",
-                "Clear: o pico tem pelo menos 1,5× o fundo próximo e as duas metades do registo concordam dentro de 1 Hz. "
-                "Weak: o pico é pequeno. Unstable: as metades diferem mais de 1 Hz. "
-                "Mismatch: o valor está longe dos dois lados occipitais.",
+                "Numa gravação, azul é o occipital esquerdo e laranja o direito. "
+                "Com Each channel, cada canal tem a sua cor. "
+                "A linha escura é a média. A linha vermelha marca o número grande e fica verde depois de Accept. "
+                "Em Group statistics cada participante tem uma cor diferente. Os pontos cinzentos são outros picos.",
             ),
             ("q", "O que fazem Lower e Higher?"),
             (

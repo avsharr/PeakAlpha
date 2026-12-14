@@ -32,13 +32,11 @@ Press **?** in the top bar for the same guide in English or Portuguese.
 
 1. **Open file** or **Open folder**. `SUB03_rest` becomes participant `SUB03` and session `rest`. If the file name has no id, the folder name is used as the participant.
 2. Leave **Condition** on `closed`. `open` and `all` are there when you want them. A marker cuts the file at the marker, with nothing extra removed from the ends.
-3. Green channels in the list are occipital. They start selected. Change the selection and the number updates.
+3. Green channels in the list are occipital. By default all three are selected: O1, Oz and O2. Change the selection and the large number updates. **Together** uses their mean. **Each channel** draws every selected channel in its own colour.
 4. Read the large number. **Lower** and **Higher** move the peak. **Reject** skips it. A click on the curve places it by hand.
-5. **Accept** adds a row. **Export** writes the figure, a JSON file, and a CSV. The CSV names the channels used for the value, and the left and right channels separately.
+5. **Accept** adds a row. **Save** writes a NumPy array, a MATLAB file, a CSV, and an image. Pick one or several. **Export** still writes the figure, a JSON file, and a CSV. The CSV names the channels used for the large number, and the left and right channels separately.
 
 **Side** marks the affected hemisphere. That row then shows the word *affected*.
-
-Under the number, **Clear** means the peak stands at least 1.5× above the nearby background and the two halves of the recording agree within 1 Hz. **Weak**, **Unstable**, and **Mismatch** name the check that failed.
 
 ## How to read the graph
 
@@ -56,9 +54,9 @@ On this recording the three curves meet at the same peak. The left side is a lit
 
 ## A whole folder
 
-The file list starts with **Process the whole folder**. That runs every recording in the folder and draws each person in grey, the mean spectrum in dark, and the group peak in red.
+The file list starts with **Group statistics**. That runs every recording in the folder and draws each person in its own colour, the mean spectrum in dark, and the group peak in red. Hover a line to read the participant and zoom in.
 
-The table then starts with a row called **All**, followed by one row per participant. Double-click a person to open only that file.
+The table then starts with a row called **All**, followed by one row per participant. The red minus on a row asks before that person drops out of the graph and the saved table. The row stays, in a pale colour. Double-click a person to open only that file.
 
 **Export** after a folder run writes three files named from the folder:
 
